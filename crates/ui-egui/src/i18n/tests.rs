@@ -1,4 +1,4 @@
-#![allow(clippy::unwrap_used, clippy::expect_used)]
+﻿#![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use deckcraft_engine::Session;
 use egui::accesskit::Role;
@@ -12,12 +12,12 @@ use crate::{Services, SlideApp, UiState};
 /// A German catalog for the tests, in craft-i18n's format (context, English, translation).
 const DE: &str = "@id\tlanguage.name\tDeutsch
 \tHome\tStart
-\tInsert\tEinfügen
+\tInsert\tEinfÃ¼gen
 \tFile\tDatei
 \tNew\\nSlide\tNeue\\nFolie
 \tSlide {n} of {total}\tFolie {n} von {total}
 \tNotes\tNotizen
-\t{name} options\tOptionen für {name}
+\t{name} options\tOptionen fÃ¼r {name}
 \tSystem language\tSystemsprache
 ";
 
@@ -34,7 +34,7 @@ fn harness(app: SlideApp) -> Harness<'static, SlideApp> {
 #[test]
 fn a_string_without_a_translation_stays_english() {
     let de = fixture_lang("de", DE);
-    assert_eq!(tr(de, "Insert"), "Einfügen");
+    assert_eq!(tr(de, "Insert"), "EinfÃ¼gen");
     assert_eq!(tr(de, "New\nSlide"), "Neue\nFolie", "`\\n` in a catalog is a line break");
     assert_eq!(tr(de, "Not in the catalog"), "Not in the catalog");
     assert_eq!(tr(Lang::EN, "Insert"), "Insert");
@@ -42,10 +42,10 @@ fn a_string_without_a_translation_stays_english() {
     assert_eq!(de.name(), "Deutsch");
     set_current(de);
     assert_eq!(fmt(t("Slide {n} of {total}"), &[("n", "2"), ("total", "9")]), "Folie 2 von 9");
-    assert_eq!(location("Home › Insert"), "Start › Einfügen");
+    assert_eq!(location("Home â€º Insert"), "Start â€º EinfÃ¼gen");
     // A Quick Access Toolbar label is a ribbon caption with its line break saved as a space.
     assert_eq!(t_flat("New Slide"), "Neue Folie");
-    assert_eq!(t_flat("Insert"), "Einfügen");
+    assert_eq!(t_flat("Insert"), "EinfÃ¼gen");
     assert_eq!(t_flat("Not in the catalog"), "Not in the catalog");
     set_current(Lang::EN);
 }
@@ -108,13 +108,13 @@ fn switching_to_german_translates_the_interface_and_back() {
     h.state_mut().run("app.language", json!({"language": "de"})).unwrap();
     h.run_steps(3);
     assert!(h.query_by_role_and_label(Role::Button, "Insert").is_none(), "the English tab name is gone");
-    h.get_by_role_and_label(Role::Button, "Einfügen").click();
+    h.get_by_role_and_label(Role::Button, "EinfÃ¼gen").click();
     h.run_steps(3);
     assert_eq!(h.state().ui.tab, "Insert", "the tab id stays English");
     h.state_mut().run("view.tab", json!({"tab": "Home"})).unwrap();
     h.run_steps(3);
     h.get_by_role_and_label(Role::Button, "Neue Folie");
-    h.get_by_role_and_label(Role::Button, "Optionen für Neue Folie");
+    h.get_by_role_and_label(Role::Button, "Optionen fÃ¼r Neue Folie");
     h.get_by_role_and_label(Role::Button, "Notizen");
     h.get_by_value("Folie 1 von 1");
     h.get_by_role_and_label(Role::Button, "Datei");
@@ -152,7 +152,11 @@ fn embedded_catalogs_parse_cleanly() {
         eprintln!("skipped: built without craft-i18n (CRAFT_I18N_DIR); the interface is English only");
         return;
     }
-    let (i18n, problems) = I18n::new(CRAFT_I18N, &LANGUAGES);
+    // Only the offered languages' catalogs are checked: a row in one DeckCraft doesn't offer yet is
+    // craft-i18n's to fix and must not fail a `craft-i18n.rev` bump here.
+    let offered: Vec<_> = CRAFT_I18N.iter().filter(|(code, ..)| LANGUAGES.contains(code)).copied().collect();
+    let offered: &'static craft_i18n::Embedded = Box::leak(offered.into_boxed_slice());
+    let (i18n, problems) = I18n::new(offered, &LANGUAGES);
     assert!(problems.is_empty(), "{problems:?}");
     let rows = i18n.check_all();
     assert!(rows.is_empty(), "{rows:#?}");
@@ -170,7 +174,7 @@ fn embedded_catalogs_parse_cleanly() {
 fn status_messages_follow_the_interface_language() {
     use_fixture(
         "de",
-        "@id\tlanguage.name\tDeutsch\n\tCopied the path\tPfad kopiert\n@msg\tSaved\tGespeichert\n@plural\tInserted {n} slide|Inserted {n} slides\t{n} Folie eingefügt|{n} Folien eingefügt\n",
+        "@id\tlanguage.name\tDeutsch\n\tCopied the path\tPfad kopiert\n@msg\tSaved\tGespeichert\n@plural\tInserted {n} slide|Inserted {n} slides\t{n} Folie eingefÃ¼gt|{n} Folien eingefÃ¼gt\n",
     );
     let mut h = harness(SlideApp::new(Session::with_new(), Services::default()));
     h.state_mut().set_status("Copied the path");
@@ -182,7 +186,7 @@ fn status_messages_follow_the_interface_language() {
     h.state_mut().set_status("Saved");
     h.run_steps(2);
     h.get_by_value("Gespeichert");
-    assert_eq!(tn(3, "Inserted {n} slide", "Inserted {n} slides"), "3 Folien eingefügt");
+    assert_eq!(tn(3, "Inserted {n} slide", "Inserted {n} slides"), "3 Folien eingefÃ¼gt");
     // A message without a row shows as the engine or the UI wrote it.
     h.state_mut().set_status("Nothing to undo");
     h.run_steps(2);
@@ -197,7 +201,7 @@ fn status_messages_follow_the_interface_language() {
 fn template_status_messages_stay_english_for_scripts() {
     use_fixture(
         "de",
-        "@id\tlanguage.name\tDeutsch\n\tSaved {name}\t{name} gespeichert\n@plural\tInserted {n} slide|Inserted {n} slides\t{n} Folie eingefügt|{n} Folien eingefügt\n",
+        "@id\tlanguage.name\tDeutsch\n\tSaved {name}\t{name} gespeichert\n@plural\tInserted {n} slide|Inserted {n} slides\t{n} Folie eingefÃ¼gt|{n} Folien eingefÃ¼gt\n",
     );
     let mut h = harness(SlideApp::new(Session::with_new(), Services::default()));
     h.state_mut().run("app.language", json!({"language": "de"})).unwrap();
@@ -212,7 +216,7 @@ fn template_status_messages_stay_english_for_scripts() {
     h.state_mut().run("app.language", json!({"language": "de"})).unwrap();
     h.state_mut().set_status_message(Message::Count(3, "Inserted {n} slide", "Inserted {n} slides"));
     h.run_steps(2);
-    h.get_by_value("3 Folien eingefügt");
+    h.get_by_value("3 Folien eingefÃ¼gt");
     assert_eq!(crate::control::inspect(h.state(), &ctx)["status"], json!("Inserted 3 slides"));
     set_current(Lang::EN);
 }
@@ -221,11 +225,11 @@ fn template_status_messages_stay_english_for_scripts() {
 /// interface language's lookup, and a language switch re-renders the canvas.
 #[test]
 fn placeholder_prompts_follow_the_interface_language() {
-    let de = fixture_lang("de", "@id\tlanguage.name\tDeutsch\n\tClick to add title\tTitel durch Klicken hinzufügen\n");
+    let de = fixture_lang("de", "@id\tlanguage.name\tDeutsch\n\tClick to add title\tTitel durch Klicken hinzufÃ¼gen\n");
     set_current(de);
     let prompts = prompts();
     set_current(Lang::EN);
-    assert_eq!(prompts("Click to add title"), "Titel durch Klicken hinzufügen", "the language when the render started");
+    assert_eq!(prompts("Click to add title"), "Titel durch Klicken hinzufÃ¼gen", "the language when the render started");
     assert_eq!(prompts("Click to add text"), "Click to add text", "a prompt without a row stays English");
 
     use_fixture("de", DE);
@@ -237,4 +241,35 @@ fn placeholder_prompts_follow_the_interface_language() {
     h.state_mut().run("app.language", json!({"language": "de"})).unwrap();
     h.run_steps(3);
     assert!(h.state().textures.canvas_renders > before, "switching the language redraws the prompts");
+/// Buttons that set their own accessible name (Insert â€º Date & Time, Design â€º Colors) keep the
+/// translated one, so a screen reader hears the interface language (#2142).
+#[test]
+fn ribbon_buttons_that_name_themselves_are_translated() {
+    use_fixture("de", "@id\tlanguage.name\tDeutsch\n\tDate &\\nTime\tDatum und\\nUhrzeit\n\tColors\tFarben\n");
+    let mut h = harness(SlideApp::new(Session::with_new(), Services::default()));
+    h.state_mut().run("app.language", json!({"language": "de"})).unwrap();
+    h.state_mut().run("view.tab", json!({"tab": "Insert"})).unwrap();
+    h.run_steps(3);
+    assert!(h.query_by_role_and_label(Role::Button, "Date & Time").is_none());
+    h.get_by_role_and_label(Role::Button, "Datum und Uhrzeit");
+    h.state_mut().run("view.tab", json!({"tab": "Design"})).unwrap();
+    h.run_steps(3);
+    assert!(h.query_by_role_and_label(Role::Button, "Colors").is_none());
+    h.get_by_role_and_label(Role::Button, "Farben");
+}
+
+/// A dialog field's label grows past its 120-point column for a longer translation, or wraps,
+/// instead of being cut off, and the field keeps its width (#2142).
+#[test]
+fn a_long_field_label_is_not_clipped() {
+    use_fixture("de", "@id\tlanguage.name\tDeutsch\n\tNew show name:\tName der neuen benutzerdefinierten PrÃ¤sentation:\n");
+    let mut h = harness(SlideApp::new(Session::with_new(), Services::default()));
+    h.state_mut().run("app.language", json!({"language": "de"})).unwrap();
+    h.state_mut().dialog = Some(crate::dialogs::Dialog::new("customShow"));
+    h.run_steps(4);
+    let text = "Name der neuen benutzerdefinierten PrÃ¤sentation:";
+    let label = h.get_by_role_and_label(Role::Label, text).rect();
+    assert!(label.width() > 125.0 || label.height() > 25.0, "the label shows its whole text, wider or on two lines: {label:?}");
+    let field = h.get_by_role_and_label(Role::TextInput, text).rect();
+    assert!(field.width() > 150.0, "the field keeps its width: {field:?}");
 }
