@@ -241,7 +241,10 @@ impl SlideApp {
                 return Err("updates are handled by the browser: reload the page".into());
             }
             "app.palette" => self.palette = Some((String::new(), 0)),
-            "app.preferences" => self.dialog = Some(dialogs::Dialog::new("preferences")),
+            "app.preferences" => {
+                self.translation_report = None;
+                self.dialog = Some(dialogs::Dialog::new("preferences"));
+            }
             "app.language" => {
                 if let Some(v) = p.get("language") {
                     let code = v.as_str().and_then(i18n::normalize_pref).ok_or_else(|| {
@@ -252,6 +255,9 @@ impl SlideApp {
                 }
                 return Ok(self.language_state());
             }
+            "app.downloadTranslationTemplate" => return self.download_translation_template(p),
+            "app.importTranslation" => return self.import_translation(p),
+            "app.removeLanguage" => return self.remove_language(p),
             "app.openDialog" => self.pick_and_open(),
             "app.insertPictureDialog" => self.pick_and_insert("picture", "insert.picture"),
             "app.smartArtPictureDialog" => {

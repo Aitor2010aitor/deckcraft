@@ -69,7 +69,7 @@ fn the_language_setting_is_auto_or_an_offered_code() {
     assert_eq!(UiState { language: "EN".into(), ..Default::default() }.sanitized().language, "en");
     // A code this build doesn't offer (German saved by a release, read by a build without the
     // catalogs) is kept, and the interface follows the system meanwhile.
-    for kept in ["fr", "PT-br", "zh_Hans"] {
+    for kept in ["ja", "PT-br", "zh_Hans"] {
         let ui = UiState { language: kept.into(), ..Default::default() }.sanitized();
         assert_eq!(ui.language, kept.to_ascii_lowercase());
         assert_eq!(Lang::from_pref(&ui.language), Lang::EN);
@@ -83,7 +83,9 @@ fn app_language_reports_and_changes_the_setting() {
     let v = app.run("app.language", json!({})).unwrap();
     assert_eq!((v["language"].as_str(), v["current"].as_str()), (Some(AUTO), Some("en")));
     let codes: Vec<&str> = v["available"].as_array().unwrap().iter().filter_map(|l| l["code"].as_str()).collect();
-    assert_eq!(codes, ["en", "de"]);
+    // English first, then whichever catalogs this build embeds (the fixture adds German).
+    assert_eq!(codes.first(), Some(&"en"));
+    assert!(codes.contains(&"de"), "{codes:?}");
     let v = app.run("app.language", json!({"language": "DE"})).unwrap();
     assert_eq!((v["language"].as_str(), v["current"].as_str()), (Some("de"), Some("de")));
     assert_eq!(app.ui.language, "de");

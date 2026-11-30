@@ -1,12 +1,12 @@
 # Localization parity with PowerPoint
 
-> **Last reviewed:** 2026-10-14 · **Last updated:** 2026-11-15 · **Change:** minor (accessible names, field labels and the catalog check follow up #1488, #2142; previous: minor, French interface, #1492; previous: major, interface catalogs from craft-i18n, language setting, German; previous: minor, Review › Language offers Serbian in Cyrillic and Latin, each with its own dictionary; previous: minor, opt-in native LXGW WenKai Lite fallback and interface CJK tests; local implementation only, managed validation pending; previous: minor, IME composition underlined in table cells; previous: minor, IME composition and CJK interface text, #101; previous: major, created) · **Target:** Microsoft PowerPoint for Mac 16.113 (Microsoft 365)
+> **Last reviewed:** 2026-10-14 · **Last updated:** 2026-11-29 · **Change:** minor (Spanish and Italian offered; translation template download and import for new languages; previous: minor, accessible names, field labels and the catalog check follow up #1488, #2142; previous: minor, French interface, #1492; previous: major, interface catalogs from craft-i18n, language setting, German; previous: minor, Review › Language offers Serbian in Cyrillic and Latin, each with its own dictionary; previous: minor, opt-in native LXGW WenKai Lite fallback and interface CJK tests; local implementation only, managed validation pending; previous: minor, IME composition underlined in table cells; previous: minor, IME composition and CJK interface text, #101; previous: major, created) · **Target:** Microsoft PowerPoint for Mac 16.113 (Microsoft 365)
 
-DeckCraft's interface is shown in English, German or French. Strings stay English literals in the code and
+DeckCraft's interface is shown in English, German, French, Spanish or Italian, or in a language installed from a translation file ([translation-format.md](translation-format.md)). Strings stay English literals in the code and
 are looked up in the shared [craft-i18n](https://github.com/storytold/craft-i18n) catalogs when the
 UI is drawn (`tl!`, `crates/ui-egui/src/i18n.rs`); `build.rs` embeds them from `CRAFT_I18N_DIR` at
 the commit in `craft-i18n.rev`, and a build without it is English only. The interface follows the
-system language (#15), or Preferences › Interface language and `app.language` (`auto`, `en`, `de`, `fr`).
+system language (#15), or Preferences › Interface language and `app.language` (`auto`, `en`, `de`, `fr`, `es`, `it`, or the code of an installed language).
 Command ids, engine labels returned to scripts, the control channel, the CLI and MCP stay
 English. Still English: the native macOS menu bar and some dialog choice lists. Other requests:
 #30 and PR #34
@@ -77,6 +77,7 @@ A dictionary of the other script would flag every word, so it is never used.
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-11-29 | minor | Spanish and Italian offered; Preferences › Interface language downloads a translation template and imports a filled-in file as a new language without a code change, kept across restarts on desktop and web (`docs/translation-format.md`); strings that were still English in the ribbon, galleries, dialogs and the slide show (table borders, animation and transition names and options, effect presets, status messages) now go through the catalogs and have es/it/fr/de rows; the new strings and the Italian catalog are AI-assisted and not native-reviewed |
 | 2026-11-15 | minor | Follow-ups to #1488 (#2142): self-named ribbon buttons and other accessible names are translated, long field labels wrap instead of being cut off, and the catalog check covers only the offered languages |
 | 2026-11-13 | minor | French interface (`fr`, #1492): ~650 DeckCraft rows in craft-i18n plus the shared ones; catalogs craft-i18n has for languages not yet offered are embedded but not shown |
 | 2026-10-31 | minor | Review › Language offers Serbian (Cyrillic and Latin); each run's language tag picks a dictionary in the script it names |

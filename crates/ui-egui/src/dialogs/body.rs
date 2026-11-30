@@ -11,7 +11,7 @@ use super::hyperlink::{hyperlink_command, hyperlink_seed_of, hyperlink_should_ap
 use super::language::selected_language;
 use super::paragraph::paragraph_dialog;
 use super::photo_album::photo_album_dialog;
-use super::preferences::{language_row, preferences_snapshot, restore_preferences};
+use super::preferences::{language_row, preferences_snapshot, restore_preferences, translation_row};
 use super::size_position::size_position_dialog;
 use super::slide_size::{put_slide_dim, slide_dim_points, unit_abbr};
 use super::tabs::tabs_dialog;
@@ -113,8 +113,8 @@ fn dlg_slide_size(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
     let _ = combo.response.labelled_by(label.id);
     let abbr = unit_abbr(len);
     let (w_seed, h_seed) = (field_of(d, "w"), field_of(d, "h"));
-    field(ui, d, &format!("Width ({abbr}):"), "w", &w_seed);
-    field(ui, d, &format!("Height ({abbr}):"), "h", &h_seed);
+    field(ui, d, &crate::i18n::fmt(tl!("Width ({abbr}):"), &[("abbr", abbr)]), "w", &w_seed);
+    field(ui, d, &crate::i18n::fmt(tl!("Height ({abbr}):"), &[("abbr", abbr)]), "h", &h_seed);
     let (w, h) = (slide_dim_points(d, "w", ppu, cur.width), slide_dim_points(d, "h", ppu, cur.height));
     ui.horizontal(|ui| {
         ui.label(tl!("Orientation:"));
@@ -292,8 +292,9 @@ fn dlg_quit(app: &mut SlideApp, ui: &mut Ui, _d: &mut Dialog) -> bool {
         ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         return true;
     }
-    let what = if names.len() == 1 { format!("“{}”", names[0]) } else { format!("{} presentations", names.len()) };
-    ui.label(egui::RichText::new(format!("Do you want to save the changes you made to {what}?")).strong());
+    let what =
+        if names.len() == 1 { format!("“{}”", names[0]) } else { crate::i18n::fmt(tl!("{n} presentations"), &[("n", &names.len().to_string())]) };
+    ui.label(egui::RichText::new(crate::i18n::fmt(tl!("Do you want to save the changes you made to {what}?"), &[("what", &what)])).strong());
     ui.label(tl!("Your changes will be lost if you don't save them."));
     ui.add_space(8.0);
     let mut done = false;
@@ -325,7 +326,7 @@ fn dlg_quit(app: &mut SlideApp, ui: &mut Ui, _d: &mut Dialog) -> bool {
 fn dlg_close(app: &mut SlideApp, ui: &mut Ui, _d: &mut Dialog) -> bool {
     // File › Close and Ctrl+W on a presentation with unsaved changes.
     let Some(name) = app.session.active().map(|d| d.title()) else { return true };
-    ui.label(egui::RichText::new(format!("Do you want to save the changes you made to “{name}”?")).strong());
+    ui.label(egui::RichText::new(crate::i18n::fmt(tl!("Do you want to save the changes you made to “{name}”?"), &[("name", &name)])).strong());
     ui.label(tl!("Your changes will be lost if you don't save them."));
     ui.add_space(8.0);
     let mut done = false;
@@ -518,7 +519,7 @@ fn dlg_action(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
     };
     pick(d, ui, "none", "None");
     ui.horizontal(|ui| {
-        let field = ui.radio(hyperlink, "Hyperlink to:");
+        let field = ui.radio(hyperlink, tl!("Hyperlink to:"));
         if field.clicked() && !hyperlink {
             d.fields.insert("kind".into(), "next".into());
         }
@@ -1108,7 +1109,7 @@ fn dlg_language(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
             d.fields.insert("scope".into(), "sel".into());
             all = false;
         }
-        if ui.radio(all, "Whole presentation").clicked() {
+        if ui.radio(all, tl!("Whole presentation")).clicked() {
             d.fields.insert("scope".into(), "all".into());
             all = true;
         }
@@ -1359,7 +1360,7 @@ fn dlg_preferences(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
     // the slider's own text and kept only its accessible name, which left a bare "1.00".
     let r = ui
         .horizontal(|ui| {
-            ui.label("Interface size:");
+            ui.label(tl!("Interface size:"));
             ui.add(egui::Slider::new(&mut scale, 0.75..=1.75))
         })
         .inner;
@@ -1376,6 +1377,8 @@ fn dlg_preferences(app: &mut SlideApp, ui: &mut Ui, d: &mut Dialog) -> bool {
         d.fields.remove("uiScale");
     }
     language_row(app, ui);
+    // Preferences › Interface language: the translation file controls.
+    translation_row(app, ui);
     // PowerPoint takes the unit from the system's measurement setting; DeckCraft asks here.
     ui.horizontal(|ui| {
         ui.label(tl!("Measurement units:"));

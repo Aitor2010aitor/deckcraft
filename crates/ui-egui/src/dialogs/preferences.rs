@@ -52,3 +52,42 @@ pub(super) fn language_row(app: &mut SlideApp, ui: &mut egui::Ui) {
         let _ = app.run("app.language", json!({ "language": chosen }));
     }
 }
+
+/// Preferences › Interface language, below the selector: the translation template, installing a
+/// translation file, removing an installed language, and what the last of these did. A language
+/// installed from a file is named in itself, like the built-in ones, and says how much of it is
+/// translated.
+pub(super) fn translation_row(app: &mut SlideApp, ui: &mut egui::Ui) {
+    use crate::i18n::{Lang, Message, user};
+    let current = Lang::from_pref(&app.ui.language).code();
+    let installed = user::is_installed(current);
+    ui.horizontal_wrapped(|ui| {
+        if ui.button(tl!("Download translation template")).clicked() {
+            let _ = app.run("app.downloadTranslationTemplate", json!({}));
+        }
+        if ui.button(tl!("Import translation")).clicked() {
+            let _ = app.run("app.importTranslation", json!({}));
+        }
+        if installed && ui.button(tl!("Remove this language")).clicked() {
+            let _ = app.run("app.removeLanguage", json!({ "code": current }));
+        }
+    });
+    if installed && let Some((translated, total)) = user::coverage(current) {
+        let line = Message::Fmt(
+            "{translated} of {total} strings are translated; the rest show in English.",
+            vec![("translated", translated.to_string()), ("total", total.to_string())],
+        );
+        ui.label(egui::RichText::new(line.shown()).small());
+    }
+    if let Some(report) = app.translation_report.clone() {
+        let headline = egui::RichText::new(report.headline.shown());
+        ui.label(if report.ok { headline } else { headline.color(ui.visuals().error_fg_color) });
+        if !report.details.is_empty() {
+            egui::ScrollArea::vertical().id_salt("preferences.translation.report").max_height(120.0).show(ui, |ui| {
+                for detail in &report.details {
+                    ui.label(egui::RichText::new(detail.shown()).small());
+                }
+            });
+        }
+    }
+}

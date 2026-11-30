@@ -24,7 +24,7 @@ pub(super) fn background(app: &mut SlideApp, ui: &mut Ui) {
         ("Pattern fill", "pattern"),
         ("Follow the layout", "auto"),
     ] {
-        if ui.radio(kind == k, l).clicked() && kind != k {
+        if ui.radio(kind == k, tl!(l)).clicked() && kind != k {
             match k {
                 "solid" => run(app, "design.background", json!({"color": "bg1"})),
                 "gradient" => {
@@ -51,7 +51,7 @@ pub(super) fn background(app: &mut SlideApp, ui: &mut Ui) {
             current = Some(json!({"color": cref_param(color)}));
             ui.horizontal(|ui| {
                 ui.label(tl!("Color"));
-                let r = widgets::drop_button(ui, "Color", vec2(70.0, 20.0), true);
+                let r = widgets::drop_button(ui, tl!("Color"), vec2(70.0, 20.0), true);
                 widgets::color_popup(&r).show(|ui| {
                     if let Some(Some(c)) = widgets::color_grid(ui, &sc, None) {
                         run(app, "design.background", json!({"color": cref_param(&c)}));
@@ -131,8 +131,8 @@ fn picture_background_options(app: &mut SlideApp, ui: &mut Ui, pf: &deckcraft_mo
         ("Scale Y", "bg-sy", *sy * 100.0, "%", 0.01),
     ] {
         ui.horizontal(|ui| {
-            ui.add_sized(vec2(72.0, 20.0), egui::Label::new(label));
-            if let Some(v) = widgets::spinner(ui, id, label, value, if scale < 1.0 { 5.0 } else { 1.0 }, suffix, 64.0) {
+            ui.add_sized(vec2(72.0, 20.0), egui::Label::new(tl!(label)));
+            if let Some(v) = widgets::spinner(ui, id, tl!(label), value, if scale < 1.0 { 5.0 } else { 1.0 }, suffix, 64.0) {
                 let key = match id {
                     "bg-ox" => "offsetX",
                     "bg-oy" => "offsetY",

@@ -168,6 +168,9 @@ pub const UI_COMMANDS: &[(&str, &str, Option<&str>, &str)] = &[
     ("app.find", "Find…", Some("Cmd+F"), "{}"),
     ("app.replace", "Replace…", Some("Cmd+H"), "{}"),
     ("app.links", "Community Links", None, "{}"),
+    ("app.downloadTranslationTemplate", "Download translation template", None, "{path?} → {saved}"),
+    ("app.importTranslation", "Import translation", None, "{text? | path?} → {code, name, translated, total, replaced, warnings}"),
+    ("app.removeLanguage", "Remove installed language", None, "{code}"),
 ];
 
 pub struct Perf {
@@ -352,6 +355,8 @@ pub struct SlideApp {
     next_file_id: u64,
     /// Picks and drops whose bytes have not arrived yet.
     pending_files: Vec<PendingFile>,
+    /// What the last translation template, import or removal did, shown in Preferences.
+    translation_report: Option<app::translation::TranslationReport>,
     /// The empty presentation host mode starts with ([`SlideApp::start_for_host`]), until the
     /// first file the page sends takes its place.
     host_start: Option<u64>,

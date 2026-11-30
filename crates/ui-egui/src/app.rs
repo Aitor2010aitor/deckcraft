@@ -19,6 +19,7 @@ mod ime;
 mod input;
 mod keys;
 mod playback;
+pub(crate) mod translation;
 
 #[cfg(test)]
 pub(crate) use clipboard::{OBJECTS_MARKER, system_clipboard_text};
@@ -108,6 +109,7 @@ impl SlideApp {
             twisting: false,
             next_file_id: 1,
             pending_files: Vec::new(),
+            translation_report: None,
             host_start: None,
             ime_tracker: egui::ime_context::ImeContextTracker::new(),
             ime_pending: None,

@@ -61,6 +61,74 @@ pub fn save(dir: &Path, ui: &UiState, prefs: &Prefs) {
     }
 }
 
+/// The folder under the settings folder that keeps the languages installed from translation files,
+/// one `<code>.tsv` catalog each.
+pub const LANGUAGES_DIR: &str = "languages";
+
+/// The file for language `code` in `dir`, when the code is well formed (so it can't name a path).
+fn language_path(dir: &Path, code: &str) -> Option<std::path::PathBuf> {
+    let code = code.trim().to_ascii_lowercase();
+    crate::i18n::well_formed_code(&code).then(|| dir.join(LANGUAGES_DIR).join(format!("{code}.tsv")))
+}
+
+/// Keep an installed language's catalog for the next start.
+pub fn save_language(dir: &Path, code: &str, catalog: &str) -> Result<(), String> {
+    let path = language_path(dir, code).ok_or_else(|| format!("{code:?} is not a language code"))?;
+    if catalog.len() > crate::i18n::user::MAX_BYTES {
+        return Err("the translation is too large to keep".into());
+    }
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let tmp = path.with_extension("tsv.tmp");
+    std::fs::write(&tmp, catalog).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, &path).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        e.to_string()
+    })
+}
+
+/// Forget a kept language. Nothing kept is not an error.
+pub fn remove_language(dir: &Path, code: &str) -> Result<(), String> {
+    let path = language_path(dir, code).ok_or_else(|| format!("{code:?} is not a language code"))?;
+    match std::fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+/// The kept languages in `dir` as `(code, catalog)`. Unreadable, oversized or oddly named files are
+/// skipped; at most [`crate::i18n::user::MAX_LANGUAGES`] are read.
+pub fn load_languages(dir: &Path) -> Vec<(String, String)> {
+    let Ok(entries) = std::fs::read_dir(dir.join(LANGUAGES_DIR)) else { return Vec::new() };
+    let mut out = Vec::new();
+    for entry in entries.flatten().take(64) {
+        let path = entry.path();
+        let (Some(code), Some("tsv")) = (path.file_stem().and_then(|s| s.to_str()), path.extension().and_then(|e| e.to_str())) else {
+            continue;
+        };
+        let ok_size = std::fs::metadata(&path).is_ok_and(|m| m.is_file() && m.len() <= crate::i18n::user::MAX_BYTES as u64);
+        if !ok_size || !crate::i18n::well_formed_code(code) {
+            continue;
+        }
+        if let Ok(text) = std::fs::read_to_string(&path) {
+            out.push((code.to_ascii_lowercase(), text));
+        }
+        if out.len() >= crate::i18n::user::MAX_LANGUAGES {
+            break;
+        }
+    }
+    out
+}
+
+/// Install every kept language of `dir`; call before the saved `ui.json` language is resolved.
+pub fn install_saved_languages(dir: &Path) {
+    for (code, catalog) in load_languages(dir) {
+        crate::i18n::user::install_saved(&code, &catalog);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
@@ -139,6 +207,25 @@ mod tests {
         // A settings folder that is a file: nothing saved, no panic.
         std::fs::write(d.join("blocked"), "file").unwrap();
         save(&d.join("blocked"), &ui, &prefs);
+    }
+
+    #[test]
+    fn kept_languages_round_trip_and_refuse_bad_names() {
+        let d = dir("languages");
+        save_language(&d, "xx", "@id\tlanguage.name\tTest\n").unwrap();
+        save_language(&d, "pt-BR", "x").unwrap();
+        for bad in ["", "../evil", "a/b", "x", "toolongcode"] {
+            assert!(save_language(&d, bad, "x").is_err(), "{bad:?}");
+            assert!(remove_language(&d, bad).is_err(), "{bad:?}");
+        }
+        std::fs::write(d.join(LANGUAGES_DIR).join("notes.txt"), "x").unwrap();
+        let mut got = load_languages(&d);
+        got.sort();
+        assert_eq!(got.iter().map(|(c, _)| c.as_str()).collect::<Vec<_>>(), ["pt-br", "xx"]);
+        remove_language(&d, "xx").unwrap();
+        remove_language(&d, "xx").unwrap();
+        assert_eq!(load_languages(&d).len(), 1);
+        assert!(load_languages(&d.join("missing")).is_empty());
     }
 
     /// The window opens with the worst `ui.json` values once they are sanitized; a zoom of

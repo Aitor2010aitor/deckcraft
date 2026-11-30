@@ -59,6 +59,7 @@ pub fn start() {
                         bridge.connect(&mut services, cc.egui_ctx.clone());
                     }
                     let mut app = SlideApp::new(Session::new(), services);
+                    languages::restore(&mut app);
                     // In host mode the parent sends the presentation to edit; no sample meanwhile.
                     if app_bridge.is_some() {
                         if let Err(e) = app.start_for_host() {
@@ -131,6 +132,7 @@ impl eframe::App for WebShell {
             bridge.open_files(&mut self.app);
         }
         self.app.logic(ctx);
+        languages::remember_choice(&self.app.ui.language);
         if let Some(bridge) = &self.bridge {
             bridge.report_dirty(&self.app);
         }
@@ -193,6 +195,7 @@ fn services(inbox: Inbox, ctx: egui::Context) -> Services {
                 "picture" => rfd::AsyncFileDialog::new().add_filter("Pictures", PICTURE_EXTS),
                 "audio" => rfd::AsyncFileDialog::new().add_filter("Audio", AUDIO_EXTS),
                 "video" => rfd::AsyncFileDialog::new().add_filter("Video", VIDEO_EXTS),
+                "translation" => rfd::AsyncFileDialog::new().add_filter("JSON Translation", &["json"]),
                 _ => rfd::AsyncFileDialog::new().add_filter("Presentations", PRESENTATION_EXTS),
             };
             wasm_bindgen_futures::spawn_local(async move {
@@ -213,7 +216,77 @@ fn services(inbox: Inbox, ctx: egui::Context) -> Services {
             }
         })),
         inbox: Some(inbox),
+        store_language: Some(Box::new(languages::store)),
         ..Default::default()
+    }
+}
+
+/// Keeps the interface language across visits: the chosen language and the languages installed
+/// from translation files live in the browser's `localStorage`, which can be missing (private
+/// windows, blocked site data) or full; nothing here is fatal, and a failed write is reported to
+/// the caller so the page can say the language will not be kept.
+mod languages {
+    use super::SlideApp;
+
+    const CHOICE: &str = "deckcraft.language";
+    const PREFIX: &str = "deckcraft.language.";
+
+    fn storage() -> Option<web_sys::Storage> {
+        web_sys::window()?.local_storage().ok()?
+    }
+
+    /// Install the kept languages and apply the kept choice, before the first frame.
+    pub fn restore(app: &mut SlideApp) {
+        let Some(storage) = storage() else { return };
+        let len = storage.length().unwrap_or(0).min(256);
+        let mut kept = Vec::new();
+        for i in 0..len {
+            let Ok(Some(key)) = storage.key(i) else { continue };
+            if let Some(code) = key.strip_prefix(PREFIX)
+                && let Ok(Some(catalog)) = storage.get_item(&key)
+            {
+                kept.push((code.to_string(), catalog));
+            }
+            if kept.len() >= deckcraft_ui_egui::i18n::user::MAX_LANGUAGES {
+                break;
+            }
+        }
+        for (code, catalog) in kept {
+            deckcraft_ui_egui::i18n::user::install_saved(&code, &catalog);
+        }
+        if let Ok(Some(choice)) = storage.get_item(CHOICE) {
+            app.ui.language = deckcraft_ui_egui::UiState { language: choice, ..Default::default() }.sanitized().language;
+        }
+    }
+
+    /// Write the chosen language when it changed (a cheap string compare each frame).
+    pub fn remember_choice(language: &str) {
+        thread_local! { static LAST: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) }; }
+        LAST.with(|last| {
+            let mut last = last.borrow_mut();
+            if last.as_deref().is_none_or(|l| l != language) {
+                // The first frame records what `restore` applied; only later changes write.
+                if last.is_some()
+                    && let Some(storage) = storage()
+                {
+                    let _ = storage.set_item(CHOICE, language);
+                }
+                *last = Some(language.to_string());
+            }
+        });
+    }
+
+    /// `(code, Some(catalog))` keeps an installed language; `(code, None)` forgets it.
+    pub fn store(code: &str, catalog: Option<&str>) -> Result<(), String> {
+        if !deckcraft_ui_egui::i18n::well_formed_code(code) {
+            return Err(format!("{code:?} is not a language code"));
+        }
+        let storage = storage().ok_or("this browser does not keep site data")?;
+        let key = format!("{PREFIX}{}", code.to_ascii_lowercase());
+        match catalog {
+            Some(text) => storage.set_item(&key, text).map_err(|e| format!("{e:?}")),
+            None => storage.remove_item(&key).map_err(|e| format!("{e:?}")),
+        }
     }
 }
 

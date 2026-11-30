@@ -19,8 +19,8 @@ pub fn arrange_menu(app: &mut SlideApp, ui: &mut Ui) {
     menu_item(app, ui, Icon::Group, "Regroup", "arrange.regroup", json!({}));
     ui.separator();
     ui.label(egui::RichText::new(tl!("Position Objects")).font(theme::bold(12.0)));
-    ui.menu_button("Align", |ui| align_menu(app, ui));
-    ui.menu_button("Rotate", |ui| {
+    ui.menu_button(tl!("Align"), |ui| align_menu(app, ui));
+    ui.menu_button(tl!("Rotate"), |ui| {
         menu_item(app, ui, Icon::RotateRight, "Rotate Right 90°", "arrange.rotateRight", json!({}));
         menu_item(app, ui, Icon::RotateLeft, "Rotate Left 90°", "arrange.rotateLeft", json!({}));
         menu_item(app, ui, Icon::FlipV, "Flip Vertical", "arrange.flipVertical", json!({}));
@@ -52,7 +52,7 @@ pub fn align_menu(app: &mut SlideApp, ui: &mut Ui) {
     ui.separator();
     let en = enabled(app, "arrange.align");
     for (l, slide) in [("Align to Slide", true), ("Align Selected Objects", false)] {
-        if widgets::check_item(ui, l, en, to_slide == slide).clicked() {
+        if widgets::check_item(ui, tl!(l), en, to_slide == slide).clicked() {
             app.align_to = Some((selection.clone(), slide));
             ui.close();
         }

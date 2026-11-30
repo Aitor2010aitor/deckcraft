@@ -26,7 +26,7 @@ fn transform_gallery(app: &mut SlideApp, ui: &mut Ui) {
     egui::ScrollArea::vertical().max_height(220.0).id_salt("text_warp_gallery").show(ui, |ui| {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(2.0, 2.0);
-            if warp_tile(ui, "", "No Transform", current.is_none()) {
+            if warp_tile(ui, "", tl!("No Transform"), current.is_none()) {
                 run(app, "format.textWarp", json!({"preset": "none"}));
                 picked = true;
             }
@@ -58,7 +58,7 @@ fn warp_tile(ui: &mut Ui, preset: &str, label: &str, selected: bool) -> bool {
         ui.painter().rect_filled(rect, CornerRadius::same(3), t.hover);
     }
     paint_warp_icon(ui.painter(), rect.shrink(4.0), (!preset.is_empty()).then_some(preset), t.text);
-    resp.on_hover_text(label).clicked()
+    resp.on_hover_text(tl!(label)).clicked()
 }
 
 /// The preset's guides, or two straight lines for No Transform.

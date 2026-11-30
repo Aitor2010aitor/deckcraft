@@ -11,6 +11,10 @@ pub type OpenAsyncFn = Box<dyn FnMut(&str, u64)>;
 
 pub type DownloadFn = Box<dyn FnMut(&str, &[u8])>;
 
+/// [`Services::store_language`]: `(language code, catalog)` keeps an installed language for the
+/// next start; `(code, None)` forgets it. An error says why it could not.
+pub type StoreLanguageFn = Box<dyn FnMut(&str, Option<&str>) -> Result<(), String>>;
+
 /// [`Services::host_save`]: `(file name, bytes, save_as)`. An error means the page didn't get
 /// the file, and the save failed.
 pub type HostSaveFn = Box<dyn FnMut(&str, &[u8], bool) -> Result<(), String>>;
@@ -63,6 +67,9 @@ pub struct Services {
     /// through `download`, which the host also points at the page: they are copies.
     pub host_save: Option<HostSaveFn>,
     pub inbox: Option<Inbox>,
+    /// Keeps a language installed from a translation file for the next start, or forgets it
+    /// ([`StoreLanguageFn`]). Without it an installed language lasts until the app closes.
+    pub store_language: Option<StoreLanguageFn>,
     /// Image on the system clipboard (PNG bytes), when the host can read one.
     pub clipboard_image: Option<Box<dyn FnMut() -> Option<Vec<u8>>>>,
     /// HTML on the system clipboard (Pages, Keynote, and other apps that write `public.html`).

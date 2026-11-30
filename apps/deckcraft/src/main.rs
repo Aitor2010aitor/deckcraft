@@ -88,6 +88,8 @@ fn load_prefs(app: &mut SlideApp) {
         return;
     }
     let Some(dir) = config_dir() else { return };
+    // Languages installed from translation files come first, so the saved `ui.language` resolves.
+    deckcraft_ui_egui::settings::install_saved_languages(&dir);
     let (ui, prefs) = deckcraft_ui_egui::settings::load(&dir);
     if let Some(ui) = ui {
         app.ui = ui;
@@ -124,6 +126,7 @@ fn services(native_wayland: bool) -> Services {
                 ),
                 "video" => d.add_filter("Video", &["mp4", "m4v", "mov", "webm", "mkv", "wmv"]),
                 "theme" => d.add_filter("Themes and presentations", &["thmx", "pptx", "potx", "ppsx"]).add_filter("Office Theme", &["thmx"]),
+                "translation" => d.add_filter("JSON Translation", &["json"]),
                 _ => d
                     .add_filter("Presentations", &["deckcraft", "pptx", "potx", "ppsx", "ppt", "pot", "pps"])
                     .add_filter("DeckCraft", &["deckcraft"])
@@ -136,6 +139,32 @@ fn services(native_wayland: bool) -> Services {
         pick_save: Some(Box::new(|name: &str| rfd::FileDialog::new().set_file_name(name).save_file().map(|p| p.to_string_lossy().to_string()))),
         read: Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string()))),
         write: Some(Box::new(|p: &str, b: &[u8]| std::fs::write(p, b).map_err(|e| e.to_string()))),
+        download: Some(Box::new(|name: &str, bytes: &[u8]| {
+            if let Some(path) = rfd::FileDialog::new().set_file_name(name).save_file() {
+                let _ = std::fs::write(path, bytes);
+            }
+        })),
+        host_save: Some(Box::new(|name: &str, bytes: &[u8], save_as: bool| {
+            if save_as {
+                if let Some(path) = rfd::FileDialog::new().set_file_name(name).save_file() {
+                    std::fs::write(path, bytes).map_err(|e| e.to_string())
+                } else {
+                    Err("Save cancelled".into())
+                }
+            } else {
+                std::fs::write(name, bytes).map_err(|e| e.to_string())
+            }
+        })),
+        store_language: Some(Box::new(|code: &str, catalog: Option<&str>| {
+            if std::env::var_os("DECKCRAFT_NO_PREFS").is_some() {
+                return Ok(());
+            }
+            let dir = config_dir().ok_or_else(|| "there is no settings folder".to_string())?;
+            match catalog {
+                Some(text) => deckcraft_ui_egui::settings::save_language(&dir, code, text),
+                None => deckcraft_ui_egui::settings::remove_language(&dir, code),
+            }
+        })),
         clipboard_image: pasteboard.then(|| Box::new(pasteboard::image_png) as Box<dyn FnMut() -> Option<Vec<u8>>>),
         clipboard_html: pasteboard.then(|| Box::new(pasteboard::html) as Box<dyn FnMut() -> Option<String>>),
         clipboard_set_html: pasteboard.then(|| Box::new(pasteboard::set_html) as Box<dyn FnMut(&str, &str) -> bool>),

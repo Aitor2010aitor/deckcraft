@@ -1,6 +1,6 @@
 # Where DeckCraft falls short of PowerPoint
 
-> **Last reviewed:** 2026-10-30 · **Last updated:** 2026-11-13 · **Change:** minor (French interface, #1492; previous: minor, English and German interface, #15; legacy `.ppt` import landed; its entry lists what it leaves out; previous: trivial (workflow-breaking regression fixed: Ctrl+C/X/V use the system clipboard again; #1414 to re-test on Windows; previous: trivial, run alternate language and reflection transforms survive saves; reused slide contents scale to the destination, picker thumbnails remain a gap; previous: trivial (locked No Fill and no-outline click-through regression coverage added; No Fill hit-testing follows resolved fill instead of the presence of a style (#1621); scores unchanged))) · **Target:** Microsoft PowerPoint for Mac 16.113 (Microsoft 365)
+> **Last reviewed:** 2026-10-30 · **Last updated:** 2026-11-29 · **Change:** minor (Spanish and Italian interface, translation files for more languages; previous: minor, French interface, #1492; previous: minor, English and German interface, #15; legacy `.ppt` import landed; its entry lists what it leaves out; previous: trivial (workflow-breaking regression fixed: Ctrl+C/X/V use the system clipboard again; #1414 to re-test on Windows; previous: trivial, run alternate language and reflection transforms survive saves; reused slide contents scale to the destination, picker thumbnails remain a gap; previous: trivial (locked No Fill and no-outline click-through regression coverage added; No Fill hit-testing follows resolved fill instead of the presence of a style (#1621); scores unchanged))) · **Target:** Microsoft PowerPoint for Mac 16.113 (Microsoft 365)
 
 Every known shortfall, one entry each, ranked by how much it stops someone who presents with
 PowerPoint from switching. This is the work list: pick from the top. Numbers are summarized in
@@ -338,7 +338,7 @@ Detail in [hardware-parity.md](hardware-parity.md).
 
 Detail in [localization-parity.md](localization-parity.md).
 
-- **English, German and French only** (#15, #30; Ukrainian PR #34 open). The interface reads the
+- **English, German, French, Spanish and Italian built in; more by translation file** (#15, #30; Spanish and Italian are AI-assisted, not native-reviewed; the template only lists strings that have a row in a catalog; Ukrainian PR #34 open). The interface reads the
   shared craft-i18n catalogs and follows the system language; German covers the ribbon, menus,
   palette, status bar, File tab, dialogs and panes, and French (#1492) much of the same, not yet
   native-reviewed. PowerPoint for Mac ships 26 languages: 3–16 h per language plus native
